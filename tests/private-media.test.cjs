@@ -108,6 +108,33 @@ test("a 2 GiB video opens a multipart session and signs only the requested part"
   assert.equal((await otherAdmin.POST(post({ action: "part", id: ticket.id, partNumber: 1 }))).status, 404);
 });
 
+test("folder creation, album moves, and album deletion are admin-only", async () => {
+  const route = load(200);
+  for (const action of ["folder", "moveAlbum", "deleteAlbum"]) {
+    assert.equal((await route.POST(post({ action, id }))).status, 403);
+  }
+});
+
+test("album deletion surfaces the database protection for albums with assets", async () => {
+  const query = {
+    delete: () => query,
+    eq: (field, value) => {
+      assert.equal(field, "id");
+      assert.equal(value, id);
+      return query;
+    },
+    select: () => query,
+    maybeSingle: async () => ({ error: { code: "23503" } }),
+  };
+  const route = load(200, { from: (table) => {
+    assert.equal(table, "media_albums");
+    return query;
+  } }, id, "admin");
+  const response = await route.POST(post({ action: "deleteAlbum", id }));
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /Only empty albums/);
+});
+
 test("a media member cannot delete another uploader's file", async () => {
   const query = {
     select: () => query, eq: () => query,

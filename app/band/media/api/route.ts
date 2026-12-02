@@ -59,14 +59,54 @@ export function POST(request: Request) {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") return json({ error: "Invalid request." }, 400);
 
+    if (["folder", "moveAlbum", "deleteAlbum"].includes(body.action)) {
+      if (role !== "admin") return json({ error: "Media admin access required." }, 403);
+
+      if (body.action === "folder") {
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        if (!name || name.length > 100) return json({ error: "Enter a valid folder name." }, 400);
+        const { data, error } = await db.from("media_folders").insert({ name }).select("id").single();
+        if (error?.code === "23505") return json({ error: "A folder with that name already exists." }, 409);
+        if (error) throw error;
+        return json(data, 201);
+      }
+
+      if (typeof body.id !== "string" || !uuid.test(body.id)) return json({ error: "Invalid album." }, 400);
+      if (body.action === "deleteAlbum") {
+        const { data, error } = await db.from("media_albums").delete().eq("id", body.id).select("id").maybeSingle();
+        if (error?.code === "23503") {
+          return json({ error: "Only empty albums can be deleted. Delete the files and let active uploads finish or cancel first." }, 409);
+        }
+        if (error) throw error;
+        if (!data) return json({ error: "Album unavailable." }, 404);
+        return json({});
+      }
+
+      const folderId = body.folderId || null;
+      if (folderId && (typeof folderId !== "string" || !uuid.test(folderId))) {
+        return json({ error: "Choose a valid folder." }, 400);
+      }
+      const { data, error } = await db.from("media_albums").update({ folder_id: folderId })
+        .eq("id", body.id).select("id").maybeSingle();
+      if (error?.code === "23503") return json({ error: "Folder unavailable." }, 404);
+      if (error) throw error;
+      if (!data) return json({ error: "Album unavailable." }, 404);
+      return json({});
+    }
+
     if (body.action === "album") {
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const showId = body.showId || null;
       if (!name || name.length > 100 || (showId && (typeof showId !== "string" || !uuid.test(showId)))) {
         return json({ error: "Enter a valid album name and show." }, 400);
       }
-      const { data, error } = await db.from("media_albums").insert({ name, show_id: showId })
+      const folderId = body.folderId || null;
+      if (folderId && (typeof folderId !== "string" || !uuid.test(folderId))) {
+        return json({ error: "Choose a valid folder." }, 400);
+      }
+      const { data, error } = await db.from("media_albums").insert({ name, show_id: showId, folder_id: folderId })
         .select("id").single();
+      if (error?.code === "23503") return json({ error: "The selected show or folder is unavailable." }, 404);
       if (error) throw error;
       return json(data, 201);
     }

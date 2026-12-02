@@ -22,7 +22,24 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : "Media request failed.";
 }
 
-export function AlbumForm({ shows }: { shows: { id: string; title: string }[] }) {
+type Folder = { id: string; name: string };
+
+function FolderSelect({ folders, folderId }: { folders: Folder[]; folderId?: string | null }) {
+  return (
+    <label className="grid gap-1">Folder
+      <select name="folderId" defaultValue={folderId ?? ""} className="max-w-full rounded bg-stone-800 p-2">
+        <option value="">Unfiled</option>
+        {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function AlbumForm({ shows, folders, folderId }: {
+  shows: { id: string; title: string }[];
+  folders: Folder[];
+  folderId?: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,9 +51,12 @@ export function AlbumForm({ shows }: { shows: { id: string; title: string }[] })
     setBusy(true);
     setError("");
     try {
-      const { id } = await send<{ id: string }>({ action: "album", name: data.get("name"), showId: data.get("show") });
+      const pickedFolder = String(data.get("folderId") ?? "");
+      const { id } = await send<{ id: string }>({
+        action: "album", name: data.get("name"), showId: data.get("show"), folderId: pickedFolder,
+      });
       form.reset();
-      router.push(`/band/media?album=${id}`);
+      router.push(`/band/media?album=${id}&folder=${pickedFolder || "unfiled"}`);
       router.refresh();
     } catch (error) {
       setError(message(error));
@@ -56,8 +76,90 @@ export function AlbumForm({ shows }: { shows: { id: string; title: string }[] })
             {shows.map((show) => <option key={show.id} value={show.id}>{show.title}</option>)}
           </select>
         </label>
+        <FolderSelect folders={folders} folderId={folderId} />
         <button disabled={busy} className={button}>Create</button>
       </form>
+      {error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
+    </details>
+  );
+}
+
+export function FolderForm() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setBusy(true);
+    setError("");
+    try {
+      const { id } = await send<{ id: string }>({ action: "folder", name: new FormData(form).get("name") });
+      form.reset();
+      router.push(`/band/media?folder=${id}`);
+      router.refresh();
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+      <summary className="cursor-pointer font-bold">Create folder</summary>
+      <form onSubmit={create} className="mt-4 flex flex-wrap items-end gap-3">
+        <label className="grid gap-1">Folder name
+          <input required name="name" maxLength={100} className="rounded bg-stone-800 p-2" />
+        </label>
+        <button disabled={busy} className={button}>Create folder</button>
+      </form>
+      {error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
+    </details>
+  );
+}
+
+export function AlbumSettings({ album, folders, folderFilter }: {
+  album: { id: string; name: string; folder_id: string | null };
+  folders: Folder[];
+  folderFilter: string;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(action: "moveAlbum" | "deleteAlbum", folderId = "") {
+    setBusy(true);
+    setError("");
+    try {
+      await send({ action, id: album.id, folderId });
+      const query = action === "moveAlbum"
+        ? new URLSearchParams({ album: album.id, folder: folderId || "unfiled" })
+        : new URLSearchParams({ folder: folderFilter });
+      router.replace(`/band/media?${query}`);
+      router.refresh();
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+      <summary className="cursor-pointer font-bold">Manage album · {album.name}</summary>
+      <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(event) => {
+        event.preventDefault();
+        void save("moveAlbum", String(new FormData(event.currentTarget).get("folderId") ?? ""));
+      }}>
+        <FolderSelect folders={folders} folderId={album.folder_id} />
+        <button disabled={busy} className={button}>Move album</button>
+      </form>
+      <button disabled={busy} className="mt-4 font-bold text-red-300 hover:underline disabled:opacity-50"
+        onClick={() => {
+          if (window.confirm(`Delete the empty album "${album.name}"?`)) void save("deleteAlbum");
+        }}>Delete empty album</button>
       {error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
     </details>
   );
