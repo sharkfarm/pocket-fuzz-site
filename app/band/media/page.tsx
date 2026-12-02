@@ -28,9 +28,16 @@ export default async function BandMediaPage({ searchParams }: {
   const folderFilter = query.folder === "unfiled" || folders.some((folder) => folder.id === query.folder)
     ? query.folder ?? ""
     : "";
-  const albums = (albumResult.data ?? []).filter((album) =>
+  const allAlbums = albumResult.data ?? [];
+  const albums = allAlbums.filter((album) =>
     !folderFilter || (album.folder_id ?? "unfiled") === folderFilter);
-  const selected = albums.find((album) => album.id === query.album) ?? albums[0];
+  const selected = albums.find((album) => album.id === query.album);
+  const folderCounts = new Map<string, number>();
+  for (const album of allAlbums) {
+    const id = album.folder_id ?? "unfiled";
+    folderCounts.set(id, (folderCounts.get(id) ?? 0) + 1);
+  }
+  const activeFolder = folders.find((folder) => folder.id === folderFilter);
   const search = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const page = Math.max(1, Math.min(10000, parseInt(query.page ?? "", 10) || 1));
   const sort = query.sort === "name" ? "name" : "created_at";
@@ -44,8 +51,9 @@ export default async function BandMediaPage({ searchParams }: {
     .eq("album_id", selected?.id ?? "00000000-0000-0000-0000-000000000000").eq("ready", true);
   if (search) assetQuery = assetQuery.ilike("name", `%${search.replace(/[\\%_*]/g, "\\$&")}%`);
   if (kind) assetQuery = assetQuery.like("content_type", `${kind}/%`);
-  const assetResult = await assetQuery.order(sort, { ascending: sort === "name" })
-    .order("id").range(offset, offset + pageSize);
+  const assetResult = selected
+    ? await assetQuery.order(sort, { ascending: sort === "name" }).order("id").range(offset, offset + pageSize)
+    : { data: [], error: null };
   const assets = assetResult.data ?? [];
   const current = new URLSearchParams({ folder: folderFilter, album: selected?.id ?? "", q: search, sort, kind, favorites: favoritesOnly ? "1" : "" });
 
@@ -60,27 +68,57 @@ export default async function BandMediaPage({ searchParams }: {
         {folderResult.error && <p role="alert" className="rounded-lg bg-red-950 p-4">Folders could not be loaded.</p>}
         {showResult.error && <p role="alert" className="rounded-lg bg-red-950 p-4">The linked show list could not be loaded.</p>}
         {assetResult.error && selected && <p role="alert" className="rounded-lg bg-red-950 p-4">Files could not be loaded for this album.</p>}
-        <nav aria-label="Album folders" className="flex flex-wrap gap-2">
-          {[{ id: "", name: "All albums" }, { id: "unfiled", name: "Unfiled" }, ...folders].map((folder) => (
-            <Link key={folder.id} href={folder.id ? `?folder=${folder.id}` : "/band/media"}
-              aria-current={folderFilter === folder.id ? "page" : undefined}
-              className={`max-w-full break-words rounded-lg px-4 py-2 font-bold ${folderFilter === folder.id ? "bg-red-800" : "bg-stone-800 hover:bg-stone-700"}`}>
-              {folder.name}
-            </Link>
-          ))}
-        </nav>
-        {role === "admin" && <FolderForm />}
-        <AlbumForm key={folderFilter} shows={showResult.data ?? []} folders={folders}
-          folderId={folderFilter === "unfiled" ? undefined : folderFilter} />
-        {selected ? (
-          <>
+        <section aria-labelledby="media-folders" className="space-y-3">
+          <h2 id="media-folders" className="text-xl font-black">Folders</h2>
+          <nav aria-label="Album folders" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {[{ id: "", name: "All albums" }, { id: "unfiled", name: "Unfiled" }, ...folders].map((folder) => {
+              const count = folder.id ? folderCounts.get(folder.id) ?? 0 : allAlbums.length;
+              return (
+                <Link key={folder.id} href={folder.id ? `?folder=${folder.id}` : "/band/media"}
+                  aria-current={folderFilter === folder.id ? "page" : undefined}
+                  className={`min-w-0 rounded-xl border p-4 ${folderFilter === folder.id ? "border-red-500 bg-red-950" : "border-stone-800 bg-stone-900 hover:border-stone-500"}`}>
+                  <span className="block break-words font-bold">{folder.name}</span>
+                  <span className="mt-1 block text-sm text-stone-300">{count} {count === 1 ? "album" : "albums"}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </section>
+        <section aria-labelledby="media-albums" className="space-y-3">
+          <h2 id="media-albums" className="text-xl font-black">{activeFolder?.name ?? (folderFilter === "unfiled" ? "Unfiled albums" : "Albums")}</h2>
+          {albums.length > 0 ? (
+            <nav aria-label="Albums" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {albums.map((album) => (
+                <Link key={album.id} href={`?${new URLSearchParams({ folder: folderFilter, album: album.id })}#album-files`}
+                  aria-current={selected?.id === album.id ? "page" : undefined}
+                  className={`min-w-0 break-words rounded-xl border p-4 font-bold ${selected?.id === album.id ? "border-red-500 bg-red-950" : "border-stone-800 bg-stone-900 hover:border-stone-500"}`}>
+                  {album.name}
+                </Link>
+              ))}
+            </nav>
+          ) : !albumResult.error && <p className="text-stone-300">No albums in this view.</p>}
+        </section>
+        <details className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+          <summary className="cursor-pointer font-bold">Add and manage media</summary>
+          <div className="mt-4 space-y-3">
+            {role === "admin" && <FolderForm />}
+            <AlbumForm key={folderFilter} shows={showResult.data ?? []} folders={folders}
+              folderId={activeFolder?.id} />
+            {selected ? (
+              <>
+                <MediaUpload key={selected.id} albumId={selected.id} />
+                {role === "admin" && <AlbumSettings key={`${selected.id}:${selected.folder_id}`} album={selected}
+                  folders={folders} folderFilter={folderFilter} />}
+              </>
+            ) : <p className="text-stone-300">Open an album to upload files or manage it.</p>}
+          </div>
+        </details>
+        {selected && (
+          <section id="album-files" aria-labelledby="album-files-heading" className="space-y-4">
+            <h2 id="album-files-heading" className="text-2xl font-black">{selected.name}</h2>
             <form className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="folder" value={folderFilter} />
-              <label className="grid gap-1">Album
-                <select name="album" defaultValue={selected.id} className="rounded bg-stone-800 p-2">
-                  {albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}
-                </select>
-              </label>
+              <input type="hidden" name="album" value={selected.id} />
               <label className="grid gap-1">Search filenames
                 <input name="q" defaultValue={search} maxLength={100} className="rounded bg-stone-800 p-2" />
               </label>
@@ -100,9 +138,6 @@ export default async function BandMediaPage({ searchParams }: {
               </label>
               <button className="rounded bg-stone-800 px-4 py-2 font-bold">Apply</button>
             </form>
-            {role === "admin" && <AlbumSettings key={`${selected.id}:${selected.folder_id}`} album={selected}
-              folders={folders} folderFilter={folderFilter} />}
-            <MediaUpload key={selected.id} albumId={selected.id} />
             {!assetResult.error && assets.length === 0 && <p className="text-stone-300">No files match this view.</p>}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {assets.slice(0, pageSize).map((asset) => {
@@ -135,8 +170,8 @@ export default async function BandMediaPage({ searchParams }: {
               {page > 1 && <Link href={`?${current}&page=${page - 1}`}>Previous page</Link>}
               {assets.length > pageSize && <Link href={`?${current}&page=${page + 1}`}>Next page</Link>}
             </nav>
-          </>
-          ) : !albumResult.error && <p className="text-stone-300">No albums here yet. Create or move an album to get started.</p>}
+          </section>
+        )}
       </div>
     </main>
   );

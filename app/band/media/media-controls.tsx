@@ -66,8 +66,8 @@ export function AlbumForm({ shows, folders, folderId }: {
   }
 
   return (
-    <details className="rounded-xl border border-stone-800 bg-stone-900 p-4">
-      <summary className="cursor-pointer font-bold">Create album</summary>
+    <section className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+      <h3 className="font-bold">Create album</h3>
       <form onSubmit={create} className="mt-4 flex flex-wrap items-end gap-3">
         <label className="grid gap-1">Album name<input required name="name" maxLength={100} className="rounded bg-stone-800 p-2" /></label>
         <label className="grid gap-1">Linked show
@@ -80,7 +80,7 @@ export function AlbumForm({ shows, folders, folderId }: {
         <button disabled={busy} className={button}>Create</button>
       </form>
       {error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
-    </details>
+    </section>
   );
 }
 
@@ -107,8 +107,8 @@ export function FolderForm() {
   }
 
   return (
-    <details className="rounded-xl border border-stone-800 bg-stone-900 p-4">
-      <summary className="cursor-pointer font-bold">Create folder</summary>
+    <section className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+      <h3 className="font-bold">Create folder</h3>
       <form onSubmit={create} className="mt-4 flex flex-wrap items-end gap-3">
         <label className="grid gap-1">Folder name
           <input required name="name" maxLength={100} className="rounded bg-stone-800 p-2" />
@@ -116,7 +116,7 @@ export function FolderForm() {
         <button disabled={busy} className={button}>Create folder</button>
       </form>
       {error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
-    </details>
+    </section>
   );
 }
 
@@ -147,8 +147,8 @@ export function AlbumSettings({ album, folders, folderFilter }: {
   }
 
   return (
-    <details className="rounded-xl border border-stone-800 bg-stone-900 p-4">
-      <summary className="cursor-pointer font-bold">Manage album · {album.name}</summary>
+    <section className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+      <h3 className="font-bold">Manage album · {album.name}</h3>
       <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(event) => {
         event.preventDefault();
         void save("moveAlbum", String(new FormData(event.currentTarget).get("folderId") ?? ""));
@@ -161,7 +161,7 @@ export function AlbumSettings({ album, folders, folderFilter }: {
           if (window.confirm(`Delete the empty album "${album.name}"?`)) void save("deleteAlbum");
         }}>Delete empty album</button>
       {error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
-    </details>
+    </section>
   );
 }
 
