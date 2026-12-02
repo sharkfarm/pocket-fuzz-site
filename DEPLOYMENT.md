@@ -57,3 +57,19 @@ Apply supabase/07-ledger-category-editing.sql after migration 06 before deployin
 Click a Category cell to choose another category; it saves immediately and reports errors without losing the old selection. A stale update cannot overwrite a newer category because the server checks the previous category. Categories do not affect payments, deposits or balances. The category audit table is readable by authenticated admins and writable only through the database trigger.
 
 The former Add Transaction panel is replaced by a blank bottom row in the register. Each editable column has a corresponding input, with an optional Show and single-line Memo. Balance is calculated; choose Save or press Enter to post. A new blank row appears after saving. The register scrolls horizontally on narrow screens and retains compact single-line posted rows with expandable memos. Entry IDs continue to prevent duplicate submissions.
+
+# Private band media
+
+1. Apply `supabase/08-private-media.sql` in the Supabase SQL editor. It creates the media allowlist, albums, assets, and personal favorites. The app accesses these tables through its existing server-side Supabase service role.
+2. Grant the initial media admin access to an existing trusted site administrator. Replace the example email before running this in the SQL editor.
+
+   ```sql
+   insert into public.media_members (user_id, role)
+   select id, 'admin' from auth.users where lower(email) = lower('admin@example.com')
+   on conflict (user_id) do update set role = excluded.role;
+   ```
+
+   The media role controls library operations only. The existing admin pages use the Supabase sign-in and several gate access on a session alone. Use existing trusted administrators for this rollout. Keep band-member account invitations pending until the site's existing admin routes, server actions, and database policies enforce a distinct administrator role.
+3. Confirm that the Vercel environment has the existing `SUPABASE_SERVICE_ROLE_KEY` and the server-only `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME`. Keep the R2 bucket private. Its CORS policy should allow the site's actual origin, `PUT`, and the `Content-Type` header, and expose `ETag` so multipart uploads can be finalized. [Cloudflare R2 CORS documentation](https://developers.cloudflare.com/r2/buckets/cors/)
+4. After deploying, sign in and open `/band/media`. Verify a signed-out request cannot download an original and a signed-in account outside the media allowlist gets a 403 from the media API. Create a test album, upload a small image and a video over 64 MiB, then verify preview, original download, favorite, cancellation, and deletion. Browser codec support determines which originals play in the inline video player.
+5. Keep the bucket's incomplete multipart upload lifecycle rule enabled so abandoned sessions eventually clear. Files are capped at 1 GiB. Downloads use 15-minute R2 links. Treat them as private until they expire.
