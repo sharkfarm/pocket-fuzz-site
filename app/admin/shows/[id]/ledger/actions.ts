@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 export async function postLedgerEntry(form: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const showId = String(form.get("show_id") ?? "");
   if (!showId) throw new Error("Show ID is required.");
   const path = "/admin/shows/" + encodeURIComponent(showId);
@@ -29,7 +29,7 @@ export async function postLedgerEntry(form: FormData) {
 export async function voidLedgerEntry(form: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const showId = String(form.get("show_id") ?? "");
   const entryId = String(form.get("entry_id") ?? "");
   const reason = String(form.get("void_reason") ?? "").trim();

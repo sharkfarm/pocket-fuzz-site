@@ -10,7 +10,7 @@ function fail(message: string): never { redirect(path + "?error=" + encodeURICom
 export async function postBandLedgerEntry(form: FormData) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const id = String(form.get("entry_id") ?? "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) fail("Refresh the ledger before posting.");
   let entry;
@@ -31,7 +31,7 @@ export async function postBandLedgerEntry(form: FormData) {
 export async function voidBandLedgerEntry(form: FormData) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const id = String(form.get("entry_id") ?? "");
   const reason = String(form.get("void_reason") ?? "").trim();
   if (!id || !reason || reason.length > 300) fail("Enter a void reason of 1–300 characters.");
@@ -46,7 +46,7 @@ export async function voidBandLedgerEntry(form: FormData) {
 export async function importApprovedVenmoOrders() {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   let result;
   try { result = await importApprovedVenmoDeposits(db, user.id); }
   catch (error) { fail(error instanceof Error ? error.message : "Venmo import failed."); }
@@ -61,7 +61,7 @@ export async function importApprovedVenmoOrders() {
 export async function updateBandLedgerCategory(form: FormData): Promise<{ error: string | null }> {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const id = String(form.get("entry_id") ?? "");
   const category = String(form.get("category") ?? "");
   const previous = String(form.get("previous_category") ?? "");

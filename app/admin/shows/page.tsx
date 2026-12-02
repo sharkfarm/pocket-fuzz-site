@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import ShowDashboardClient from "@/components/admin/show-dashboard-client";
 
 type ShowsPageProps = {
@@ -20,7 +21,7 @@ export default async function ShowsPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -31,7 +32,7 @@ export default async function ShowsPage({
     { data: merchSales },
     { data: ticketSales },
   ] = await Promise.all([
-    supabase
+    createAdminClient()
       .from("show_financial_summary")
       .select("*")
       .order("show_date", { ascending: true }),

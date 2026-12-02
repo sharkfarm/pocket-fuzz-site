@@ -3,6 +3,7 @@ import { login } from "./actions";
 type LoginPageProps = {
   searchParams: Promise<{
     error?: string;
+    next?: string;
   }>;
 };
 
@@ -10,6 +11,7 @@ export default async function LoginPage({
   searchParams,
 }: LoginPageProps) {
   const params = await searchParams;
+  const mediaLogin = params.next === "media";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-stone-950 px-6 text-stone-100">
@@ -20,12 +22,11 @@ export default async function LoginPage({
           </p>
 
           <h1 className="text-3xl font-black uppercase tracking-tight">
-            Show Dashboard
+            {mediaLogin ? "Band Media" : "Show Dashboard"}
           </h1>
 
           <p className="mt-2 text-sm text-stone-400">
-            Sign in to manage shows, ticket sales, expenses,
-            and payouts.
+            {mediaLogin ? "Sign in to view and upload band media." : "Sign in to manage shows, ticket sales, expenses, and payouts."}
           </p>
         </div>
 
@@ -36,6 +37,7 @@ export default async function LoginPage({
         ) : null}
 
         <form action={login} className="space-y-5">
+          {mediaLogin && <input type="hidden" name="next" value="media" />}
           <div>
             <label
               htmlFor="email"

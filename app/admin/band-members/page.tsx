@@ -12,7 +12,7 @@ export default async function BandMembersPage({ searchParams }: PageProps) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const { data: members, error } = await supabase
     .from("band_members")

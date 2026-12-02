@@ -56,7 +56,7 @@ function actions(database) {
 test("deal save updates only this show and verifies returned database values", async () => {
   let stored; let filteredId;
   const db = {
-    auth: { getUser: async () => ({ data: { user: { id: "admin" } } }) },
+    auth: { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) },
     from(table) {
       assert.equal(table, "shows");
       return { update(terms) { stored = terms; return {
@@ -72,7 +72,7 @@ test("deal save updates only this show and verifies returned database values", a
 });
 test("ticket-only saves never overwrite show deal terms with defaults", async () => {
   const db = {
-    auth: { getUser: async () => ({ data: { user: { id: "admin" } } }) },
+    auth: { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) },
     from() { assert.fail("No ticket rows submitted: no database write should occur"); },
   };
   const data = new FormData(); data.set("show_id", "show-1");
@@ -84,7 +84,7 @@ test("a denied or database-overridden update cannot report success", async () =>
     { data: { ...values, facility_fee_per_ticket: 2 }, error: null },
   ]) {
     const db = {
-      auth: { getUser: async () => ({ data: { user: { id: "admin" } } }) },
+      auth: { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) },
       from: () => ({ update: () => ({ eq: () => ({ select: () => ({ single: async () => result }) }) }) }),
     };
     await assert.rejects(actions(db).updateShowDealTerms(form()), /\?error=/);

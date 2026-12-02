@@ -93,7 +93,7 @@ function actions(db) {
     "next/navigation": { redirect(path) { throw new Error("REDIRECT:" + path); } },
   });
 }
-const auth = { getUser: async () => ({ data: { user: { id: "admin" } } }) };
+const auth = { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) };
 test("posting general band money does not require a show lookup; identity prevents retries duplicating money", async () => {
   let saved; const ids = new Set();
   const db = { auth, from(table) {

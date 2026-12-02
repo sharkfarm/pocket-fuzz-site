@@ -9,7 +9,7 @@ export default async function BandMediaPage({ searchParams }: {
   searchParams: Promise<{ album?: string; folder?: string; q?: string; page?: string; sort?: string; kind?: string; favorites?: string }>;
 }) {
   const access = await getMediaAccess().catch(() => null);
-  if (access?.status === 401) redirect("/admin/login");
+  if (access?.status === 401) redirect("/admin/login?next=media");
   if (!access || access.status !== 200) {
     return <main className="mx-auto max-w-5xl p-6">
       <h1 className="text-3xl font-black">Band Media</h1>
@@ -17,7 +17,7 @@ export default async function BandMediaPage({ searchParams }: {
     </main>;
   }
 
-  const { db, userId, role } = access;
+  const { db, userId, role, isSiteAdmin } = access;
   const query = await searchParams;
   const [albumResult, showResult, folderResult] = await Promise.all([
     db.from("media_albums").select("id,name,folder_id").order("name").order("id"),
@@ -60,9 +60,13 @@ export default async function BandMediaPage({ searchParams }: {
   return (
     <main className="min-h-screen bg-stone-950 px-4 py-10 text-stone-100 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
-        {role === "admin" && (
-          <Link href="/admin" className="inline-block font-bold text-red-300 hover:underline">Back to Admin</Link>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {isSiteAdmin && <Link href="/admin" className="font-bold text-red-300 hover:underline">Back to Admin</Link>}
+          <form action="/admin/logout" method="post" className="ml-auto">
+            <input type="hidden" name="next" value="media" />
+            <button className="font-bold text-stone-300 hover:text-white">Sign out</button>
+          </form>
+        </div>
         <h1 className="text-4xl font-black uppercase">Band Media</h1>
         {albumResult.error && <p role="alert" className="rounded-lg bg-red-950 p-4">Albums could not be loaded.</p>}
         {folderResult.error && <p role="alert" className="rounded-lg bg-red-950 p-4">Folders could not be loaded.</p>}

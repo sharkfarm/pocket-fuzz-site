@@ -119,6 +119,7 @@ test("server action requires authentication and reports import results", async (
   });
   await assert.rejects(make(null).importApprovedVenmoOrders(), /admin\/login/);
   assert.equal(called, false);
-  await assert.rejects(make({ id: "admin" }).importApprovedVenmoOrders(), /saved=venmo-import/);
+  await assert.rejects(make({ id: "band-member", app_metadata: {} }).importApprovedVenmoOrders(), /admin\/login/);
+  await assert.rejects(make({ id: "admin", app_metadata: { pocket_fuzz_site_admin: true } }).importApprovedVenmoOrders(), /saved=venmo-import/);
   assert.equal(called, true);
 });

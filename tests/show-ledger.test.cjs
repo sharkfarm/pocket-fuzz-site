@@ -97,7 +97,7 @@ function actions(db) {
 test("posting authenticates and attaches the selected show and actor", async () => {
   let inserted;
   const db = {
-    auth: { getUser: async () => ({ data: { user: { id: "admin" } } }) },
+    auth: { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) },
     from(table) {
       if (table === "shows") return { select: () => ({ eq: () => ({ single: async () => ({ data: { id: "show-1" }, error: null }) }) }) };
       assert.equal(table, "show_ledger_entries");
@@ -121,7 +121,7 @@ test("voiding is scoped to show and entry, requires a reason and reports no-op e
     single: async () => ({ data: { id: "entry-1" }, error: null }),
   };
   const db = {
-    auth: { getUser: async () => ({ data: { user: { id: "admin" } } }) },
+    auth: { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) },
     from: () => ({ update(value) { updated = value; return chain; } }),
   };
   await assert.rejects(actions(db).voidLedgerEntry(form({ entry_id: "entry-1", void_reason: "Wrong amount" })), /saved=ledger-void/);
@@ -136,7 +136,7 @@ test("voiding is scoped to show and entry, requires a reason and reports no-op e
 test("duplicate posting cannot insert a second entry", async () => {
   const ids = new Set();
   const db = {
-    auth: { getUser: async () => ({ data: { user: { id: "admin" } } }) },
+    auth: { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) },
     from(table) {
       if (table === "shows") return { select: () => ({ eq: () => ({ single: async () => ({ data: { id: "show-1" }, error: null }) }) }) };
       return { insert: async row => {

@@ -21,7 +21,7 @@ function actions(db) {
     "next/navigation": { redirect(path) { throw new Error("REDIRECT:" + path); } },
   });
 }
-const auth = { getUser: async () => ({ data: { user: { id: "admin" } } }) };
+const auth = { getUser: async () => ({ data: { user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } } } }) };
 function form(extra = {}) {
   const f = new FormData();
   for (const [k,v] of Object.entries({ entry_id: "entry-1", previous_category: "ticket_sales", category: "venmo", ...extra })) f.set(k,v);

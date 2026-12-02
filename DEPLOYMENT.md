@@ -69,7 +69,7 @@ The former Add Transaction panel is replaced by a blank bottom row in the regist
    on conflict (user_id) do update set role = excluded.role;
    ```
 
-   The media role controls library operations only. The existing admin pages use the Supabase sign-in and several gate access on a session alone. Use existing trusted administrators for this rollout. Keep band-member account invitations pending until the site's existing admin routes, server actions, and database policies enforce a distinct administrator role.
+   The media role controls library operations only. For media-only accounts, complete the site administrator rollout below.
 3. Confirm that the Vercel environment has the existing `SUPABASE_SERVICE_ROLE_KEY` and the server-only `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME`. Keep the R2 bucket private. Its CORS policy should allow the site's actual origin, `PUT`, and the `Content-Type` header, and expose `ETag` so multipart uploads can be finalized. [Cloudflare R2 CORS documentation](https://developers.cloudflare.com/r2/buckets/cors/)
 4. After deploying, sign in and open `/band/media`. Verify a signed-out request cannot download an original and a signed-in account outside the media allowlist gets a 403 from the media API. Create a test album, upload a small image and a video over 64 MiB, then verify preview, original download, favorite, cancellation, and deletion. Browser codec support determines which originals play in the inline video player.
 5. Keep the bucket's incomplete multipart upload lifecycle rule enabled so abandoned sessions eventually clear. Files are capped at 50 GiB. Multipart upload links are signed one part at a time so long uploads can continue beyond the lifetime of an individual link. Downloads use 15-minute R2 links. Treat them as private until they expire.
@@ -77,3 +77,31 @@ The former Add Transaction panel is replaced by a blank bottom row in the regist
 ## Album folders
 
 Apply `supabase/09-media-folders.sql` after migration 08 and before deploying the album-management update. Existing albums appear under **Unfiled**. Media admins can create folders, move albums, and delete empty albums. The database blocks album deletion while it contains uploaded files or unfinished upload records.
+
+## Media-only band accounts
+
+1. Review which existing Supabase Auth users should retain site administrator access. Migration `supabase/10-site-admin-access.sql` automatically grants it to the trusted accounts already marked `admin` in `media_members`. Apply the migration in Supabase SQL Editor after migrations 08 and 09. Apply it immediately before deploying the corresponding code because the older application calls the original payment approval and show deletion RPCs.
+2. If you have trusted site administrators outside that list, grant their existing accounts the site admin flag. Replace the example email and confirm the returned account.
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+     || '{"pocket_fuzz_site_admin": true}'::jsonb
+   where lower(email) = lower('existing-admin@example.com')
+   returning email;
+   ```
+
+3. Deploy to the existing Vercel project. Verify that a site admin can still open the dashboard, access the ledger and payment pages, and manage media. Check that the public show list and shopping flow still load.
+4. Create one test user in **Supabase Authentication → Users**. Grant media membership with the query below, replacing the example email. The existing admin metadata flag must be absent for a media-only account.
+
+   ```sql
+   insert into public.media_members (user_id, role)
+   select id, 'member'
+   from auth.users
+   where lower(email) = lower('band-member@example.com')
+     and raw_app_meta_data -> 'pocket_fuzz_site_admin' is distinct from 'true'::jsonb
+   on conflict (user_id) do nothing
+   returning user_id, role;
+   ```
+
+5. Sign in at `/band/media` in a private window as that user. Verify browsing, upload, and download access. Confirm that `/admin`, `/admin/ledger`, and `/admin/venmo` refuse access, the Supabase Data API does not return private ledger rows or allow modifying staff data, and the protected RPCs deny the media-only account. Once verified, repeat the account and media grant steps for each band member. Remove the corresponding row from `media_members` to revoke media access.

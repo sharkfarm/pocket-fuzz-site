@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import LiveTicketCalculator from "@/components/admin/live-ticket-calculator";
 import {
   addExpense,
@@ -80,7 +81,7 @@ export default async function ShowDetailPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -92,7 +93,7 @@ export default async function ShowDetailPage({
     { data: merchData, error: merchError },
     { data: paymentData, error: paymentError },
   ] = await Promise.all([
-    supabase
+    createAdminClient()
       .from("show_financial_summary")
       .select("*")
       .eq("show_id", id)

@@ -8,7 +8,7 @@ function refresh() { for (const url of [path, "/merch", "/admin/inventory", "/ad
 export async function saveMerchProduct(form: FormData) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const id = String(form.get("product_id") ?? "");
   const name = String(form.get("name") ?? "").trim();
   const description = String(form.get("description") ?? "").trim();
@@ -32,7 +32,7 @@ export async function saveMerchProduct(form: FormData) {
 export async function archiveMerchProduct(form: FormData) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const id = String(form.get("product_id") ?? "");
   if (!id) fail("Product ID is required.");
   const { error } = await db.from("merch_products").update({ active: false }).eq("id", id).select("id").single();

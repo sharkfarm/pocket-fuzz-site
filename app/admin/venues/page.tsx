@@ -38,7 +38,7 @@ export default async function VenuesPage({ searchParams }: PageProps) {
   const query = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const search = String(query.q ?? "").trim();
   let venueQuery = supabase

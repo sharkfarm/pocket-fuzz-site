@@ -42,7 +42,7 @@ export default async function VenmoAdminPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 

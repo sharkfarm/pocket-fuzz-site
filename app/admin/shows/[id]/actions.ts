@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function updateShowDealTerms(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   if (!showId) throw new Error("Show ID is missing.");
@@ -48,7 +48,7 @@ export async function updateTicketSales(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -155,7 +155,7 @@ export async function addTicketType(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -225,7 +225,7 @@ export async function deleteTicketType(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -308,7 +308,7 @@ export async function addExpense(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -393,7 +393,7 @@ export async function deleteExpense(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -431,7 +431,7 @@ export async function addMerchSale(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -499,7 +499,7 @@ export async function deleteMerchSale(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -536,7 +536,7 @@ export async function updateShowSettlement(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -611,7 +611,7 @@ export async function updateShowDetails(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -852,7 +852,7 @@ export async function updateShowDetails(formData: FormData) {
 export async function updateExpense(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const expenseId = String(formData.get("expense_id") ?? "");
@@ -899,7 +899,7 @@ export async function updateExpense(formData: FormData) {
 export async function toggleExpenseReimbursed(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const expenseId = String(formData.get("expense_id") ?? "");
@@ -924,7 +924,7 @@ export async function toggleExpenseReimbursed(formData: FormData) {
 export async function updateMerchSale(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const merchId = String(formData.get("merch_id") ?? "");
@@ -966,7 +966,7 @@ export async function updateMerchSale(formData: FormData) {
 export async function duplicateShow(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const { data: source, error: sourceError } = await supabase
@@ -1032,7 +1032,7 @@ export async function duplicateShow(formData: FormData) {
 export async function addShowPayment(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const memberName = String(formData.get("member_name") ?? "").trim();
@@ -1060,7 +1060,7 @@ export async function addShowPayment(formData: FormData) {
 export async function updateShowPayment(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const paymentId = String(formData.get("payment_id") ?? "");
@@ -1101,7 +1101,7 @@ export async function updateShowPayment(formData: FormData) {
 export async function toggleShowPayment(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const paymentId = String(formData.get("payment_id") ?? "");
@@ -1122,7 +1122,7 @@ export async function toggleShowPayment(formData: FormData) {
 export async function deleteShowPayment(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const showId = String(formData.get("show_id") ?? "");
   const paymentId = String(formData.get("payment_id") ?? "");
@@ -1146,7 +1146,7 @@ export async function deleteShow(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 
@@ -1156,7 +1156,7 @@ export async function deleteShow(formData: FormData) {
     throw new Error("Show ID is missing.");
   }
 
-  const { error } = await supabase.rpc("delete_show_cascade", {
+  const { error } = await supabase.rpc("site_admin_delete_show_cascade", {
     p_show_id: showId,
   });
 
@@ -1179,7 +1179,7 @@ export async function deleteShow(formData: FormData) {
 export async function addBandMember(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const name = String(formData.get("name") ?? "").trim();
   const role = String(formData.get("role") ?? "").trim();
@@ -1203,7 +1203,7 @@ export async function addBandMember(formData: FormData) {
 export async function updateBandMember(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const memberId = String(formData.get("member_id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
@@ -1233,7 +1233,7 @@ export async function updateBandMember(formData: FormData) {
 export async function deleteBandMember(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const memberId = String(formData.get("member_id") ?? "");
   if (!memberId) redirect(`/admin/band-members?error=${encodeURIComponent("Band member ID is missing.")}`);

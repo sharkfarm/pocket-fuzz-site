@@ -31,7 +31,7 @@ export default async function BandLedgerPage({ searchParams }: {
 }) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const query = await searchParams;
   const [entries, shows] = await Promise.all([allEntries(db), allShows(db)]);
   const error = entries.error || shows.error;

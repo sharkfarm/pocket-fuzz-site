@@ -13,7 +13,10 @@ export async function getMediaAccess() {
   if (error) throw error;
   if (!data) return { status: 403 as const };
 
-  return { status: 200 as const, db, userId: user.id, role: data.role };
+  return {
+    status: 200 as const, db, userId: user.id, role: data.role,
+    isSiteAdmin: user.app_metadata?.pocket_fuzz_site_admin === true,
+  };
 }
 
 export function getMediaStorage() {

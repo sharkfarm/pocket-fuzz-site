@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type ShowSummary = {
   show_id: string;
@@ -18,9 +19,9 @@ type ShowSummary = {
 export default async function ReportsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
-  const { data, error } = await supabase
+  const { data, error } = await createAdminClient()
     .from("show_financial_summary")
     .select("*")
     .order("show_date", { ascending: false });

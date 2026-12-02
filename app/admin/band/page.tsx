@@ -8,7 +8,7 @@ export default async function BandPage({ searchParams }: Props) {
   const query = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   const { data: members, error } = await supabase.from("band_members").select("*").order("sort_order").order("name");
   const editing = (members ?? []).find((m) => m.id === query.edit);
   const activeSplit = (members ?? []).filter((m) => m.active).reduce((sum, m) => sum + Number(m.default_split_percent), 0);

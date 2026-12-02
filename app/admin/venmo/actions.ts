@@ -27,7 +27,7 @@ export async function createManualVenmoOrder(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const customerName = String(formData.get("customer_name") ?? "").trim();
   const customerEmail = String(formData.get("customer_email") ?? "").trim().toLowerCase();
@@ -279,7 +279,7 @@ async function syncPurchaserContact({
 export async function sendVenmoReceipt(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const orderId = String(formData.get("order_id") ?? "");
   if (!orderId) redirect("/admin/venmo?error=Order%20ID%20is%20missing");
@@ -353,7 +353,7 @@ export async function sendVenmoReceipt(formData: FormData) {
 export async function approveVenmoOrder(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const orderId = String(formData.get("order_id") ?? "");
   if (!orderId) redirect("/admin/venmo?error=Order%20ID%20is%20missing");
@@ -374,7 +374,7 @@ export async function approveVenmoOrder(formData: FormData) {
 
   const wasApproved = order.status === "approved";
 
-  const { error } = await supabase.rpc("approve_venmo_order", { p_order_id: orderId });
+  const { error } = await supabase.rpc("site_admin_approve_venmo_order", { p_order_id: orderId });
   if (error) redirect(`/admin/venmo?error=${encodeURIComponent(error.message)}`);
 
   if (!wasApproved && order.customer_email && process.env.RESEND_API_KEY) {
@@ -449,7 +449,7 @@ export async function declineVenmoOrder(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const orderId = String(formData.get("order_id") ?? "");
 
@@ -478,7 +478,7 @@ export async function deleteVenmoOrder(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) {
     redirect("/admin/login");
   }
 

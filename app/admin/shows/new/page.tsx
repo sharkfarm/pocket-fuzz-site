@@ -8,7 +8,7 @@ type NewShowPageProps = { searchParams: Promise<{ error?: string }> };
 export default async function NewShowPage({ searchParams }: NewShowPageProps) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
 
   const [{ data: venues }, { data: members }] = await Promise.all([
     supabase

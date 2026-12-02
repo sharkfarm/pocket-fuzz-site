@@ -6,7 +6,7 @@ function actions(db) {
  new Function("exports","require","module",code)(mod.exports,n=>imports[n],mod); return mod.exports;
 }
 function form(extra={}){const f=new FormData();for(const[k,v]of Object.entries({name:"Shirt",price:"20.00",unit_cost:"8.00",active:"on",image_url:"/images/shirt.jpg",...extra}))f.set(k,v);return f;}
-const auth={getUser:async()=>({data:{user:{id:"admin"}}})};
+const auth={getUser:async()=>({data:{user: { id: "admin", app_metadata: { pocket_fuzz_site_admin: true } }}})};
 test("catalog creation and updates use current product prices/costs only",async()=>{
  for(const id of ["","product-1"]){let saved;let filtered;
  const chain={eq(k,v){filtered=v;return this},select(){return this},single:async()=>({data:{id:"product-1"},error:null})};

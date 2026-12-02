@@ -21,7 +21,7 @@ function numberValue(formData: FormData, name: string) {
 async function getSupabase() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  if (user?.app_metadata?.pocket_fuzz_site_admin !== true) redirect("/admin/login");
   return supabase;
 }
 
