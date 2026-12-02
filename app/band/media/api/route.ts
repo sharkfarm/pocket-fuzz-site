@@ -5,7 +5,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getMediaAccess, getMediaStorage } from "@/lib/private-media";
-import { mediaTypes, mediaUploadLimit } from "@/lib/media-formats";
+import { mediaTypes, mediaUploadLimit, mediaUploadLimitGiB, type MediaUploadTicket } from "@/lib/media-formats";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const partSize = 64 * 1024 * 1024;
@@ -94,7 +94,7 @@ export function POST(request: Request) {
           typeof type !== "string" || !Object.hasOwn(mediaTypes, type) ||
           !Number.isSafeInteger(size) || size <= 0 || size > mediaUploadLimit ||
           typeof albumId !== "string" || !uuid.test(albumId)) {
-        return json({ error: "Choose a supported file under 1 GiB and a valid album." }, 400);
+        return json({ error: `Choose a supported, nonempty file up to ${mediaUploadLimitGiB} GiB and a valid album.` }, 400);
       }
       const id = randomUUID();
       const object = { Bucket: bucket, Key: `library/${id}` };
@@ -108,19 +108,14 @@ export function POST(request: Request) {
         if (size <= partSize) {
           const url = await getSignedUrl(client, new PutObjectCommand({ ...object, ContentType: type, ContentLength: size }),
             { expiresIn: 900, signableHeaders: new Set(["content-type", "content-length"]) });
-          return json({ id, urls: [url], partSize });
+          return json({ id, url, partSize, partCount: 1 } satisfies MediaUploadTicket);
         }
         const upload = await client.send(new CreateMultipartUploadCommand({ ...object, ContentType: type }));
         uploadId = upload.UploadId;
         if (!uploadId) throw new Error("Missing multipart upload ID.");
         const { error: saveError } = await db.from("media_assets").update({ upload_id: uploadId }).eq("id", id);
         if (saveError) throw saveError;
-        const urls = await Promise.all(Array.from({ length: Math.ceil(size / partSize) }, (_, i) =>
-          getSignedUrl(client, new UploadPartCommand({
-            ...object, UploadId: uploadId, PartNumber: i + 1,
-            ContentLength: Math.min(partSize, size - i * partSize),
-          }), { expiresIn: 3600, signableHeaders: new Set(["content-length"]) })));
-        return json({ id, urls, partSize });
+        return json({ id, partSize, partCount: Math.ceil(size / partSize) } satisfies MediaUploadTicket);
       } catch (error) {
         if (uploadId) {
           await client.send(new AbortMultipartUploadCommand({ ...object, UploadId: uploadId })).catch(() => {});
@@ -138,6 +133,21 @@ export function POST(request: Request) {
       return json({ error: "File unavailable." }, 404);
     }
     const object = { Bucket: bucket, Key: `library/${asset.id}` };
+
+    if (body.action === "part") {
+      const { partNumber } = body;
+      if (asset.ready || !asset.upload_id || asset.uploader_id !== userId) {
+        return json({ error: "Multipart upload unavailable." }, 404);
+      }
+      if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > Math.ceil(asset.bytes / partSize)) {
+        return json({ error: "Invalid upload part." }, 400);
+      }
+      const url = await getSignedUrl(client, new UploadPartCommand({
+        ...object, UploadId: asset.upload_id, PartNumber: partNumber,
+        ContentLength: Math.min(partSize, asset.bytes - (partNumber - 1) * partSize),
+      }), { expiresIn: 900, signableHeaders: new Set(["content-length"]) });
+      return json({ url });
+    }
 
     if ((body.action === "cancel" && !asset.ready) || (body.action === "delete" && asset.ready)) {
       if (asset.upload_id && !asset.ready) {

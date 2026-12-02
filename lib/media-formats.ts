@@ -9,4 +9,10 @@ export const mediaTypes = {
   "application/pdf": ".pdf",
 };
 
-export const mediaUploadLimit = 1024 * 1024 * 1024;
+export const mediaUploadLimitGiB = 50;
+export const mediaUploadLimit = mediaUploadLimitGiB * 1024 ** 3;
+
+export type MediaUploadTicket = {
+  id: string;
+  partSize: number;
+} & ({ url: string; partCount: 1 } | { url?: never; partCount: number });

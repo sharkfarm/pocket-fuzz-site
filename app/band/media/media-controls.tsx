@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { mediaTypes, mediaUploadLimit } from "@/lib/media-formats";
+import { mediaTypes, mediaUploadLimit, mediaUploadLimitGiB, type MediaUploadTicket } from "@/lib/media-formats";
 
 const api = "/band/media/api";
 const button = "rounded-lg bg-stone-800 px-4 py-2 font-bold hover:bg-stone-700 disabled:opacity-50";
@@ -105,7 +105,7 @@ export function MediaUpload({ albumId }: { albumId: string }) {
       const { key, file } = queue.current.shift()!;
       const type = file.type || Object.entries(mediaTypes).find(([, ext]) => file.name.toLowerCase().endsWith(ext))?.[0];
       if (!type || !Object.hasOwn(mediaTypes, type) || file.size === 0 || file.size > mediaUploadLimit) {
-        update(key, { status: "failed", error: "Choose a supported, nonempty file up to 1 GiB." });
+        update(key, { status: "failed", error: `Choose a supported, nonempty file up to ${mediaUploadLimitGiB} GiB.` });
         continue;
       }
       const controller = new AbortController();
@@ -113,15 +113,17 @@ export function MediaUpload({ albumId }: { albumId: string }) {
       update(key, { status: "uploading", progress: 0, error: undefined });
       let id: string | undefined;
       try {
-        const ticket = await send<{ id: string; urls: string[]; partSize: number }>({
+        const ticket = await send<MediaUploadTicket>({
           action: "start", albumId, name: file.name, type, size: file.size,
         });
         id = ticket.id;
         const etags: string[] = [];
-        for (const [index, url] of ticket.urls.entries()) {
+        for (let index = 0; index < ticket.partCount; index++) {
+          controller.signal.throwIfAborted();
+          const url = ticket.url ?? (await send<{ url: string }>({ action: "part", id, partNumber: index + 1 })).url;
           const start = index * ticket.partSize;
           const blob = file.slice(start, start + ticket.partSize);
-          const etag = await put(url, blob, ticket.urls.length === 1 ? type : undefined, controller.signal,
+          const etag = await put(url, blob, ticket.url ? type : undefined, controller.signal,
             (bytes) => update(key, { progress: Math.round((start + bytes) * 100 / file.size) }));
           etags.push(etag);
         }
@@ -171,7 +173,7 @@ export function MediaUpload({ albumId }: { albumId: string }) {
             event.currentTarget.value = "";
           }} />
       </label>
-      <p className="text-sm text-stone-400">Photos, supported videos, and PDFs up to 1 GiB per file.</p>
+      <p className="text-sm text-stone-400">Photos, supported videos, and PDFs up to {mediaUploadLimitGiB} GiB per file.</p>
       {uploads.length > 0 && (
         <ul className="space-y-2">
           {uploads.map((item) => (
