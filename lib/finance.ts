@@ -27,6 +27,7 @@ export type Transaction = Draft & {
 export type Rule = { pattern: string; vendor: string };
 export type Candidate = Draft & {
   account: string;
+  tagged?: boolean;
   suggested: boolean;
   transfer: boolean;
 };
@@ -87,12 +88,32 @@ export async function parseRows(
   const keys = rows[header].map(norm);
   const out: Candidate[] = [];
   const counts = new Map<string, number>();
+  let parent:
+    { date: string; account: string; description: string } | undefined;
   for (const row of rows.slice(header + 1)) {
     const get = (...names: string[]) =>
       row[keys.findIndex((k) => names.includes(k))];
-    const entry_date = isoDate(get("date"));
-    const desc = String(get("payee", "description") ?? "").trim();
-    const account = String(get("account", "account name") ?? sheet).trim();
+    const memo = cellText(get("memo")).trim();
+    const tag = cellText(get("tag", "tags"))
+      .split(/[:,;]/)
+      .some((t) => norm(t) === "pocketfuzz");
+    const ref = memo
+      .match(/\bPFITEM-\d{3}-\d{7}-\d{7}-(?:[A-Z0-9]{10}|UNKNOWN)\b/i)?.[0]
+      .toUpperCase();
+    const rawDate = get("date");
+    const dated = isoDate(rawDate);
+    if (cellText(rawDate).trim() && !dated) parent = undefined;
+    const split =
+      !dated && !cellText(rawDate).trim() && (tag || ref) ? parent : undefined;
+    const entry_date = dated || split?.date || "";
+    const desc =
+      cellText(get("payee", "description")).trim() || split?.description || "";
+    const account =
+      cellText(get("account", "account name")).trim() ||
+      split?.account ||
+      sheet;
+    if (dated)
+      parent = desc ? { date: dated, account, description: desc } : undefined;
     const amount = keys.includes("amount")
       ? cents(get("amount"))
       : (cents(get("deposit", "credit")) || 0) -
@@ -118,7 +139,9 @@ export async function parseRows(
     counts.set(base, ordinal + 1);
     const digest = await crypto.subtle.digest(
       "SHA-256",
-      new TextEncoder().encode(base + "#" + ordinal),
+      new TextEncoder().encode(
+        ref ? "purchase-review:" + ref : base + "#" + ordinal,
+      ),
     );
     out.push({
       fingerprint: Array.from(new Uint8Array(digest), (b) =>
@@ -127,7 +150,7 @@ export async function parseRows(
       account,
       entry_date,
       vendor: (rule?.vendor || desc).slice(0, 150),
-      description: desc.slice(0, 1000),
+      description: (ref ? "[Unreimbursed] " + memo : desc).slice(0, 1000),
       signed_cents: amount,
       allocated_cents: Math.abs(amount),
       classification: transfer ? "Excluded" : "Needs review",
@@ -139,7 +162,10 @@ export async function parseRows(
           : "Operating",
       paid_by: null,
       recurrence: 0,
+      tagged: tag || Boolean(ref),
       suggested:
+        tag ||
+        !!ref ||
         !!rule ||
         /pocket fuzz/i.test(desc + " " + get("memo") + " " + category),
       transfer,

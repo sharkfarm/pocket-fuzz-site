@@ -1,0 +1,112 @@
+.pf-review {
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+  color: #f6f4f1;
+  background: #100f0f;
+  padding: clamp(14px, 3vw, 35px);
+  max-width: 1250px;
+  margin: 16px auto;
+  color-scheme: dark;
+  border-radius: 14px;
+}
+.pf-review * {
+  box-sizing: border-box;
+}
+.pf-review header,
+.pf-tools,
+.pf-stats {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pf-review header {
+  justify-content: space-between;
+}
+.pf-review h2 {
+  font-size: 34px;
+  margin: 4px 0;
+}
+.pf-review small {
+  color: #fa7970;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+.pf-review h3 {
+  font-size: 17px;
+  margin: 7px 0 12px;
+}
+.pf-review article,
+.pf-review footer,
+.pf-stats > div {
+  border: 1px solid #433d39;
+  border-radius: 10px;
+  background: #1d1b1a;
+  padding: 16px;
+  margin: 12px 0;
+}
+.pf-stats > div {
+  min-width: 125px;
+  flex: 1;
+}
+.pf-stats strong {
+  display: block;
+  font-size: 25px;
+}
+.pf-stats span,
+.pf-meta,
+.pf-review label {
+  color: #ccc4bd;
+}
+.pf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+.pf-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.pf-review input,
+.pf-review select,
+.pf-review button,
+.pf-file {
+  font: inherit;
+  color: #f8f5f1;
+  border: 1px solid #655e59;
+  border-radius: 6px;
+  padding: 8px;
+  background: #272423;
+  min-width: 0;
+}
+.pf-review button,
+.pf-file {
+  cursor: pointer;
+}
+.pf-review button:hover,
+.pf-file:hover {
+  border-color: #f07065;
+}
+.pf-review button:disabled {
+  opacity: 0.4;
+}
+.pf-review article button {
+  margin: 8px 8px 0 0;
+}
+.pf-review .pf-file input {
+  display: block;
+  font-size: 12px;
+}
+.pf-status {
+  position: sticky;
+  bottom: 8px;
+  background: #302824;
+  border: 1px solid #b68658;
+  padding: 12px;
+  border-radius: 8px;
+}
+.pf-review select {
+  max-width: 100%;
+}

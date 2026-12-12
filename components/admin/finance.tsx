@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PurchaseReview from "./purchase-review";
 import { createClient } from "@/lib/supabase/client";
 import {
   classes,
@@ -32,6 +33,7 @@ type Review = Draft & {
   ledger_id?: string | null;
   account?: string;
   transfer?: boolean;
+  tagged?: boolean;
   suggested?: boolean;
 };
 function writable(r: Review): Draft {
@@ -219,7 +221,7 @@ export default function Finance({ owner }: { owner: string }) {
     const known = new Set(data.saved.map((r) => r.fingerprint));
     const fresh = imported.filter((r) => !known.has(r.fingerprint));
     setPreview(fresh);
-    setFilter("Candidates");
+    setFilter(fresh.some((r) => r.tagged) ? "PocketFuzz tagged" : "Candidates");
     select([]);
     setEdits({});
     setTab("Import & review");
@@ -236,6 +238,7 @@ export default function Finance({ owner }: { owner: string }) {
   const rows = source
     .filter(
       (r) =>
+        (filter !== "PocketFuzz tagged" || (r.tagged && !r.transfer)) &&
         (filter !== "Candidates" || (r.suggested && !r.transfer)) &&
         (!search ||
           [r.vendor, r.description, r.account, r.entry_date]
@@ -246,6 +249,16 @@ export default function Finance({ owner }: { owner: string }) {
     .map((r) => ({ ...r, ...edits[r.fingerprint] }));
   async function save() {
     const chosen = rows.filter((r) => selected.includes(r.fingerprint));
+    for (const r of chosen) {
+      if (
+        r.classification !== "Excluded" &&
+        /^\[Unreimbursed\] PFITEM-/i.test(r.description) &&
+        !r.paid_by
+      )
+        throw Error(
+          "Choose the paying member for each approved unreimbursed purchase.",
+        );
+    }
     const newRows = chosen
       .filter((r) => !r.id && !r.transfer && r.classification !== "Excluded")
       .map(writable);
@@ -402,15 +415,17 @@ export default function Finance({ owner }: { owner: string }) {
   return (
     <>
       <nav className="flex flex-wrap gap-2">
-        {["Overview", "Import & review", "Vendor rules"].map((t) => (
-          <button
-            className={button + (tab === t ? " bg-red-900" : "")}
-            key={t}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
+        {["Overview", "Purchase review", "Import & review", "Vendor rules"].map(
+          (t) => (
+            <button
+              className={button + (tab === t ? " bg-red-900" : "")}
+              key={t}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ),
+        )}
       </nav>
       {message && (
         <p role="status" className="my-4 rounded border border-amber-800 p-3">
@@ -425,6 +440,9 @@ export default function Finance({ owner }: { owner: string }) {
         </p>
       ) : (
         <>
+          <div hidden={tab !== "Purchase review"}>
+            <PurchaseReview owner={owner} />
+          </div>
           {tab === "Overview" && (
             <>
               <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -637,7 +655,12 @@ export default function Finance({ owner }: { owner: string }) {
                     setLimit(40);
                   }}
                 >
-                  {["Candidates", "All preview rows", "Saved"].map((x) => (
+                  {[
+                    "Candidates",
+                    "PocketFuzz tagged",
+                    "All preview rows",
+                    "Saved",
+                  ].map((x) => (
                     <option key={x}>{x}</option>
                   ))}
                 </select>
@@ -686,6 +709,7 @@ export default function Finance({ owner }: { owner: string }) {
                       selected.includes(r.fingerprint),
                     ))
                       if (
+                        /^\[Unreimbursed\] PFITEM-/i.test(r.description) ||
                         !/amazon|vercel|supabase|cloudflare|hosting/i.test(
                           r.vendor + " " + r.description,
                         ) ||
@@ -696,6 +720,28 @@ export default function Finance({ owner }: { owner: string }) {
                 >
                   Apply classification
                 </button>
+                <label>
+                  Paid by for selected rows{" "}
+                  <select
+                    className={field}
+                    value=""
+                    disabled={!selected.length}
+                    onChange={(e) => {
+                      if (e.target.value)
+                        for (const r of rows.filter((r) =>
+                          selected.includes(r.fingerprint),
+                        ))
+                          change(r.fingerprint, { paid_by: e.target.value });
+                    }}
+                  >
+                    <option value="">Choose member</option>
+                    {data.members.map((m) => (
+                      <option value={m.id} key={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <button
                   disabled={busy || !selected.length}
                   className={button}

@@ -75,3 +75,16 @@ test("existing cash and matched Quicken receipts count once before and after rec
     [],
   );
 });
+
+test("approved items keep their identity across a direct CSV and a tagged Quicken split", async () => {
+  const cols = ["Date", "Account", "Description", "Amount", "Category", "Tag", "Memo"];
+  const memo = "PFITEM-111-1234567-7654321-B012345678 Cable";
+  const [direct] = await parseRows([cols, ["2026-02-01","Card","Amazon",-12.75,"Cables","PocketFuzz",memo]], []);
+  const split = await parseRows([cols, ["2/1/26","Card","AMZN",-80,"Split","",""], ["","","",-12.75,"Audio cables","Gear:PocketFuzz",memo]], []);
+  assert.equal(split.length, 2);
+  assert.equal(split[1].fingerprint, direct.fingerprint);
+  assert.equal(split[1].signed_cents, -1275);
+  assert.equal(split[1].tagged, true);
+  assert.match(split[1].description, /Unreimbursed/);
+  assert.equal(split[1].classification, "Needs review");
+});
