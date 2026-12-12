@@ -105,3 +105,11 @@ Apply `supabase/09-media-folders.sql` after migration 08 and before deploying th
    ```
 
 5. Sign in at `/band/media` in a private window as that user. Verify browsing, upload, and download access. Confirm that `/admin`, `/admin/ledger`, and `/admin/venmo` refuse access, the Supabase Data API does not return private ledger rows or allow modifying staff data, and the protected RPCs deny the media-only account. Once verified, repeat the account and media grant steps for each band member. Remove the corresponding row from `media_members` to revoke media access.
+
+## Finance dashboard
+
+Apply migration 11 after migration 10 on a staging Supabase project and deploy a Vercel preview pointed at that project. In Supabase Auth, grant each authorized bookkeeper the boolean app metadata flag `pocket_fuzz_finance` alongside `pocket_fuzz_site_admin`. Refresh the login session after changing claims. Keep access flags in administrator-controlled app metadata. The Finance dashboard link appears in the band ledger for these users.
+
+Quicken files are previewed in browser memory. Save only relevant rows. Check the account, vendor, direction, allocation and classification before saving. Use Excluded to discard unwanted activity. Assign the member for out-of-pocket purchases. Select a saved transaction and use Review posting to approve a band cash movement or link it to existing ledger activity. Opening balances and transfers are excluded from operating results. Ambiguous historical cash movements are shown for review. Equipment, reimbursements and annualized recurring estimates are presented separately from operating results. Excel exports reflect the active period and the viewer’s authorized records.
+
+Validate the existing ledger balance and outstanding show reimbursements before and after migration. Verify two distinct bookkeepers cannot access each other's individual records or receipts. Verify previewing a personal workbook produces no database writes and approving the same transaction twice creates one ledger link. Apply the reviewed migration to production before enabling the dashboard there.
