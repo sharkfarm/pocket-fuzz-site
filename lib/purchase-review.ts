@@ -157,30 +157,60 @@ export function outputCsv(
   charges: Charge[],
   mode: "register" | "finance",
 ) {
+  if (mode === "register") {
+    const band = items.filter((i) => i.decision === "Band use");
+    if (!band.length)
+      throw Error(
+        "Choose Band use on at least one item to create your edit sheet.",
+      );
+    const groups = new Map<string, Item[]>();
+    for (const i of band)
+      groups.set(i.charge, [...(groups.get(i.charge) || []), i]);
+    const issues = new Map<string, string>();
+    for (const [row, group] of groups) {
+      try {
+        approvedRows(group, charges);
+      } catch (error) {
+        issues.set(row, (error as Error).message);
+      }
+    }
+    return Papa.unparse(
+      band.map((i) => {
+        const c = charges.find((c) => c.row === i.charge);
+        const issue = issues.get(i.charge);
+        return {
+          "Review status": issue ? "Draft - " + issue : "Ready to edit",
+          Date: c?.date || "",
+          Account: c?.account || "",
+          Description: c?.payee || "",
+          Category: i.category,
+          Tag: issue ? "" : "PocketFuzz",
+          Memo: "PFITEM-" + i.key + " " + i.title,
+          Amount: !issue && c ? Math.sign(c.amount) * Number(i.amount) : "",
+          "Existing register row": c?.row || "",
+          "Original charge": c?.amount ?? "",
+          "Split item": i.title,
+          "Order date": i.date,
+          "Order ID": i.order,
+          Reimbursement: "Unreimbursed",
+        };
+      }),
+      { escapeFormulae: true },
+    );
+  }
   const approved = approvedRows(items, charges);
   if (!approved.length)
     throw Error("Approve at least one band item before exporting.");
   return Papa.unparse(
-    approved.map(({ item, charge, signed, memo }) => {
-      const line = {
-        Date: charge.date,
-        Account: charge.account,
-        Description: charge.payee,
-        Category: item.category,
-        Tag: "PocketFuzz",
-        Memo: memo,
-        Amount: Number(signed),
-      };
-      return mode === "finance"
-        ? line
-        : {
-            ...line,
-            "Existing register row": charge.row,
-            "Original charge": charge.amount,
-            "Split item": item.title,
-            Reimbursement: "Unreimbursed",
-          };
-    }),
+    approved.map(({ item, charge, signed, memo }) => ({
+      Date: charge.date,
+      Account: charge.account,
+      Description: charge.payee,
+      Category: item.category,
+      Tag: "PocketFuzz",
+      Memo: memo,
+      Amount: Number(signed),
+    })),
     { escapeFormulae: true },
   );
 }

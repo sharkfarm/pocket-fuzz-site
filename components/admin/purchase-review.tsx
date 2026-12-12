@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   approvedRows,
   csvRows,
@@ -120,6 +120,14 @@ export default function PurchaseReview({
   const pages = Math.max(1, Math.ceil(visible.length / 12));
   const current = Math.min(page, pages - 1);
   const band = items.filter((i) => i.decision === "Band use");
+  const editSheet = useMemo(
+    () =>
+      items.some((i) => i.decision === "Band use")
+        ? "data:text/csv;charset=utf-8,%EF%BB%BF" +
+          encodeURIComponent(outputCsv(items, charges, "register"))
+        : "",
+    [items, charges],
+  );
   function exportFile(mode: "register" | "finance") {
     try {
       download(
@@ -326,17 +334,36 @@ export default function PurchaseReview({
               >
                 Save review backup
               </button>
-              <button onClick={() => exportFile("register")}>
-                Export Quicken edit sheet
-              </button>
+              {editSheet ? (
+                <a
+                  className="pf-export"
+                  download="Quicken-existing-charge-edits.csv"
+                  href={editSheet}
+                  onClick={() =>
+                    notice(
+                      "Requested Quicken-existing-charge-edits.csv. Check the browser downloads list (Ctrl + J).",
+                    )
+                  }
+                >
+                  Export Quicken edit sheet
+                </a>
+              ) : (
+                <button disabled>Export Quicken edit sheet</button>
+              )}
               <button onClick={() => exportFile("finance")}>
                 Export approved finance CSV
               </button>
             </div>
+            <p>
+              {band.length
+                ? band.length +
+                  " band-use items in the Quicken sheet. Incomplete charges appear as drafts."
+                : "Choose Band use on an item above to enable the Quicken download."}
+            </p>
             {band.length > 0 && !ready && (
               <p>
-                Confirm the category for each approved item, matching charge and band
-                portion to export.
+                Confirm the category for each approved item, matching charge and
+                band portion to export the finance CSV.
               </p>
             )}
           </footer>

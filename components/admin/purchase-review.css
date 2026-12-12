@@ -110,3 +110,15 @@
 .pf-review select {
   max-width: 100%;
 }
+.pf-review .pf-export {
+  display: inline-block;
+  color: #f8f5f1;
+  background: #272423;
+  text-decoration: underline;
+  border: 1px solid #655e59;
+  border-radius: 6px;
+  padding: 8px;
+}
+.pf-review .pf-export:hover {
+  border-color: #f07065;
+}
